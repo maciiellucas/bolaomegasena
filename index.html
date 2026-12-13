@@ -2,351 +2,1605 @@
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Bolão | Mega Sena</title>
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <style>
-        :root { 
-            --primary: #209869; 
-            --primary-light: #26d08b; 
-            --bg: #0f172a; 
-            --card-bg: #1e293b; 
-            --text: #f8fafc; 
+        :root {
+            --primary: #209869;
+            --primary-light: #26d08b;
+            --bg: #0f172a;
+            --card-bg: #1e293b;
+            --text: #f8fafc;
             --text-dim: #94a3b8;
+            --erro: #f87171;
+            --erro-bg: rgba(248,113,113,0.10);
         }
-        
-        body { 
-            background-color: var(--bg); 
-            color: var(--text); 
-            font-family: 'Inter', system-ui, -apple-system, sans-serif; 
-            display: flex; 
-            justify-content: center; 
-            align-items: center; 
-            min-height: 100vh; 
-            margin: 0; 
-            padding: 20px; 
-            box-sizing: border-box; 
-        }
-        
-        .container { 
-            width: 100%; 
-            max-width: 500px; 
-            background: var(--card-bg); 
-            padding: 30px; 
-            border-radius: 24px; 
-            box-shadow: 0 20px 50px rgba(0,0,0,0.5); 
-            border: 1px solid rgba(255,255,255,0.1); 
-        }
-        
-        h1 { text-align: center; color: var(--primary-light); margin-bottom: 5px; font-size: 24px; }
-        
-        input::-webkit-outer-spin-button,
-        input::-webkit-inner-spin-button { 
-            -webkit-appearance: none; 
-            margin: 0; 
-        }
-        input[type=number] { 
-            -moz-appearance: textfield; 
-            appearance: none; 
+        * { box-sizing: border-box; }
+        html { -webkit-text-size-adjust: 100%; }
+
+        body {
+            background-color: var(--bg);
+            background-image: radial-gradient(circle at 50% -10%, rgba(38,208,139,0.12), transparent 55%);
+            background-attachment: fixed;
+            color: var(--text);
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            min-height: 100dvh;
+            margin: 0;
+            padding: 12px;
+            overflow-x: hidden;
         }
 
+        .container {
+            --pad: 30px;
+            width: 100%;
+            max-width: 520px;
+            background: linear-gradient(180deg, rgba(38,208,139,0.07), rgba(38,208,139,0) 170px), var(--card-bg);
+            padding: var(--pad);
+            border-radius: 24px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            border: 1px solid rgba(255,255,255,0.1);
+            margin: auto 0;
+        }
+
+        h1 { text-align: center; color: var(--primary-light); margin: 0 0 5px; font-size: 24px; letter-spacing: .5px; }
+        .regra { text-align: center; font-size: 13px; color: var(--text-dim); margin: 0 0 18px; }
+
+        /* Indicador de etapas */
+        .etapas { display: flex; gap: 8px; margin-bottom: 22px; }
+        .etapas span { flex: 1; position: relative; padding-top: 10px; font-size: 11px; font-weight: 600; letter-spacing: .4px; color: #64748b; transition: color .3s; }
+        .etapas span::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; border-radius: 4px; background: #334155; transition: background .3s; }
+        .etapas span.on { color: var(--text-dim); }
+        .etapas span.on::before { background: var(--primary-light); }
+
+        input::-webkit-outer-spin-button,
+        input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type=number] { -moz-appearance: textfield; appearance: none; }
+
         .step { display: none; }
-        .step.active { display: block; animation: fadeIn 0.5s ease; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-        
+        .step.active { display: block; animation: fadeIn 0.35s ease; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
         label { display: block; margin: 15px 0 5px; color: var(--text-dim); font-size: 14px; }
-        input { 
-            width: 100%; 
-            padding: 14px; 
-            background: #0f172a; 
-            border: 1px solid #334155; 
-            border-radius: 12px; 
-            color: white; 
-            font-size: 16px; 
-            box-sizing: border-box; 
-            outline: none; 
+        .s1-form label:first-child { margin-top: 0; }
+        input {
+            width: 100%;
+            padding: 14px;
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            color: white;
+            font-size: 16px;
+            outline: none;
             transition: border-color 0.3s;
         }
         input:focus { border-color: var(--primary-light); }
-        
-        .bloco-jogo { 
-            background: rgba(255,255,255,0.03); 
-            padding: 15px; 
-            border-radius: 15px; 
-            margin-bottom: 20px; 
-            border: 1px solid #334155; 
+        :focus-visible { outline: 2px solid var(--primary-light); outline-offset: 2px; }
+
+        /* ---------- Etapa 1 ---------- */
+        .s1-grid { display: grid; grid-template-columns: 1fr; gap: 0; }
+        .cotas-box { display: flex; gap: 10px; align-items: stretch; }
+        .cotas-box input { text-align: center; font-weight: bold; font-size: 20px; }
+        .btn-step {
+            width: 54px; flex: none; border: 1px solid #334155; background: #0f172a; color: var(--primary-light);
+            border-radius: 12px; font-size: 24px; font-weight: bold; cursor: pointer; transition: .2s; padding: 0;
         }
-        .bloco-jogo h4 { margin: 0 0 10px 0; color: var(--primary-light); font-size: 13px; text-transform: uppercase; letter-spacing: 1px; }
-        
-        .grid-numeros { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
-        .num-input { 
-            text-align: center; 
-            padding: 10px 0 !important; 
-            font-weight: bold; 
-            border-color: #475569; 
+        .btn-step:hover { border-color: var(--primary-light); }
+
+        .resumo-cota { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 18px; }
+        .resumo-cota div {
+            background: rgba(255,255,255,0.03); border: 1px solid #334155; border-radius: 12px;
+            padding: 10px 6px; text-align: center;
+        }
+        .resumo-cota small { display: block; color: var(--text-dim); font-size: 11px; margin-bottom: 3px; }
+        .resumo-cota strong { font-size: 17px; }
+
+        .valor-total { color: var(--primary-light); font-weight: 800; font-size: 26px; text-align: center; margin: 18px 0 6px; }
+
+        /* ---------- Etapa 2 ---------- */
+        .s2-topo { text-align: center; margin-bottom: 14px; }
+        .s2-topo h3 { margin: 0 0 6px; }
+        .s2-topo p { color: var(--text-dim); font-size: 13px; margin: 0; }
+        .link-voltar {
+            background: none; border: none; color: var(--text-dim); font-size: 14px; cursor: pointer;
+            padding: 4px 0; margin-bottom: 8px; display: block;
+        }
+        .link-voltar:hover { color: var(--text); }
+
+        #areaJogos { display: flex; flex-direction: column; gap: 16px; }
+
+        /* Card de cada cota */
+        .cota-card {
+            position: relative; overflow: clip; /* clip (e não hidden) para o scrollIntoView não rolar o conteúdo de dentro do card */
+            border: 1px solid rgba(38,208,139,0.30); border-radius: 18px; padding: 14px 14px 14px 18px;
+            background:
+                radial-gradient(circle at 100% 0%, rgba(243,201,79,0.14), rgba(243,201,79,0) 45%),
+                linear-gradient(135deg, #1b4a43 0%, #17324a 42%, #11203a 100%);
+            box-shadow: 0 8px 22px rgba(0,0,0,0.30), inset 0 1px 0 rgba(255,255,255,0.08);
+            transition: border-color .3s, box-shadow .3s;
+        }
+        .cota-card::before {
+            content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px;
+            background: linear-gradient(180deg, var(--primary-light), #f3c94f);
+        }
+        /* número da cota como marca d'água */
+        .cota-card::after {
+            content: attr(data-n); position: absolute; right: 6px; bottom: -34px; z-index: 0; pointer-events: none;
+            font-size: 170px; font-weight: 900; line-height: 1; letter-spacing: -6px; color: rgba(255,255,255,0.09);
+            font-variant-numeric: tabular-nums; user-select: none;
+        }
+        .cota-card > * { position: relative; z-index: 1; }
+        @supports not (overflow: clip) { .cota-card::after { bottom: 0; font-size: 110px; } }
+        .cota-card.completa::after { color: rgba(38,208,139,0.16); }
+        .cota-card.completa {
+            border-color: rgba(38,208,139,0.75);
+            background:
+                radial-gradient(circle at 100% 0%, rgba(243,201,79,0.18), rgba(243,201,79,0) 45%),
+                linear-gradient(135deg, #1f6b57 0%, #1a4a4d 42%, #12263f 100%);
+            box-shadow: 0 8px 22px rgba(0,0,0,0.30), 0 0 0 1px rgba(38,208,139,0.18), inset 0 1px 0 rgba(255,255,255,0.1);
+        }
+        .cota-topo {
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+            margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.07);
+        }
+        .cota-titulo { display: flex; align-items: center; gap: 12px; min-width: 0; }
+        .cota-num {
+            width: 36px; height: 36px; flex: none; border-radius: 50%; display: grid; place-items: center;
+            font-weight: 800; font-size: 16px; color: #06281b;
+            background: linear-gradient(145deg, var(--primary-light), var(--primary)); box-shadow: 0 3px 8px rgba(0,0,0,0.35);
+        }
+        .cota-titulo strong { display: block; font-size: 16px; }
+        .cota-titulo small { display: block; color: var(--text-dim); font-size: 12px; margin-top: 2px; }
+        .cota-status {
+            flex: none; font-size: 12px; font-weight: 700; color: var(--text-dim); background: #0f172a;
+            border: 1px solid #334155; border-radius: 999px; padding: 5px 10px; white-space: nowrap; transition: .3s;
+        }
+        .cota-card.completa .cota-status { color: #06281b; background: var(--primary-light); border-color: var(--primary-light); }
+        .cota-jogos { display: grid; grid-template-columns: 1fr; gap: 12px; }
+        .cota-jogos .bloco-jogo { background: rgba(10,18,34,0.42); border-color: rgba(255,255,255,0.10); }
+        .cota-jogos .bloco-jogo.ok { border-color: rgba(38,208,139,0.6); }
+        .cota-jogos .bloco-jogo.erro { border-color: var(--erro); background: rgba(70,20,28,0.55); }
+        @media (min-width: 700px) {
+            .cota-card { padding: 18px; }
+            .cota-jogos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .cota-jogos .grid-numeros { gap: 5px; }
+        }
+        @media (min-width: 960px) { .cota-jogos .grid-numeros { gap: 7px; } }
+        .bloco-jogo {
+            background: rgba(255,255,255,0.03);
+            padding: 15px;
+            border-radius: 15px;
+            border: 1px solid #334155;
+            transition: border-color .45s ease, background .45s ease;
+            min-width: 0;
+        }
+        .bloco-jogo.ok { border-color: rgba(38,208,139,0.55); }
+        .bloco-jogo.erro { border-color: var(--erro); background: var(--erro-bg); }
+        .bloco-jogo h4 {
+            margin: 0 0 10px 0; color: var(--primary-light); font-size: 13px;
+            text-transform: uppercase; letter-spacing: 1px; display: flex; justify-content: space-between;
+        }
+        .bloco-jogo h4 .cota-tag { color: var(--text-dim); font-weight: normal; text-transform: none; letter-spacing: 0; }
+        .msg-jogo { color: var(--erro); font-size: 13px; font-weight: 600; margin-top: 10px; display: none; }
+        .bloco-jogo.erro .msg-jogo { display: block; }
+
+        .grid-numeros { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+        .num-input {
+            text-align: center; padding: 0 !important; font-weight: 800; border-color: #475569;
+            scroll-margin: 90px 0 180px; min-width: 0; border-radius: 50%; aspect-ratio: 1; height: auto;
+            transition: background .5s ease, border-color .5s ease, color .5s ease, box-shadow .5s ease;
+        }
+        .num-input:not(:placeholder-shown) { border-color: var(--primary-light); background: #10243a; }
+        .bloco-jogo.ok .num-input {
+            background: radial-gradient(circle at 35% 28%, #7af0bb, #22a874 62%, #137a53);
+            border-color: rgba(122,240,187,0.9); color: #04281a;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.35), inset 0 -3px 6px rgba(0,0,0,0.18);
+        }
+        .bloco-jogo.erro .num-input { border-color: var(--erro); }
+        /* sem transform: animar transform em <input> desloca o texto no Safari do iPhone */
+        .num-input.sorteado { animation: entra .8s cubic-bezier(.22,.61,.36,1) both; }
+        @keyframes entra {
+            0% { opacity: 0; filter: brightness(1.5); }
+            55% { opacity: 1; filter: brightness(1.25); }
+            100% { opacity: 1; filter: brightness(1); }
         }
 
-        .btn { 
-            width: 100%; 
-            padding: 16px; 
-            background: var(--primary); 
-            color: white; 
-            border: none; 
-            border-radius: 12px; 
-            font-weight: bold; 
-            font-size: 16px; 
-            cursor: pointer; 
-            transition: 0.3s; 
-            margin-top: 10px; 
+        /* Botão de jogos aleatórios */
+        .btn-sorteio {
+            position: relative; overflow: hidden; width: 100%; display: flex; align-items: center; gap: 14px;
+            padding: 12px 14px; margin: 0 0 18px; text-align: left; cursor: pointer; color: var(--text); font-family: inherit;
+            border-radius: 16px; border: 1px solid rgba(243,201,79,0.45);
+            background: linear-gradient(135deg, rgba(243,201,79,0.16), rgba(38,208,139,0.12) 60%, rgba(15,23,42,0.4));
+            box-shadow: 0 8px 20px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.1);
+            transition: transform .2s, border-color .3s, box-shadow .3s;
+        }
+        .btn-sorteio::after {
+            content: ""; position: absolute; top: 0; left: -60%; width: 40%; height: 100%;
+            background: linear-gradient(100deg, transparent, rgba(255,255,255,0.18), transparent);
+            transform: skewX(-20deg); transition: left .7s ease; pointer-events: none;
+        }
+        .btn-sorteio:hover { transform: translateY(-2px); border-color: rgba(243,201,79,0.8); box-shadow: 0 12px 26px rgba(0,0,0,0.35), 0 0 0 3px rgba(243,201,79,0.10); }
+        .btn-sorteio:hover::after { left: 130%; }
+        .btn-sorteio:active { transform: translateY(0) scale(.99); }
+        .sorteio-icone { flex: none; width: 46px; height: 46px; display: block; }
+        .sorteio-icone svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 3px 4px rgba(0,0,0,0.4)); }
+        .sorteio-icone.rolando svg { animation: rola 1.1s cubic-bezier(.25,.8,.3,1); }
+        @keyframes rola {
+            0% { transform: rotate(0) scale(1); }
+            40% { transform: rotate(190deg) scale(1.1) translateY(-3px); }
+            100% { transform: rotate(360deg) scale(1); }
+        }
+        .sorteio-texto { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+        .sorteio-texto strong { font-size: 15px; font-weight: 800; letter-spacing: .2px; }
+        .sorteio-texto small { font-size: 12px; color: var(--text-dim); }
+        .sorteio-chip {
+            flex: none; font-size: 11px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: #3a2a00;
+            background: linear-gradient(180deg, #fff0a6, #e8bb3a); padding: 6px 10px; border-radius: 999px; box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+        }
+        @media (min-width: 700px) { .btn-sorteio { max-width: 480px; margin-left: auto; margin-right: auto; } }
+        @media (max-width: 380px) { .sorteio-chip { display: none; } }
+
+        .barra-total {
+            position: sticky; bottom: 0; z-index: 5;
+            margin: 14px calc(var(--pad) * -1) 0;
+            padding: 14px var(--pad) calc(10px + env(safe-area-inset-bottom));
+            background: linear-gradient(to top, var(--card-bg) 80%, rgba(30,41,59,0));
+            display: grid; gap: 8px;
+        }
+        .barra-info {
+            display: flex; justify-content: space-between; align-items: center;
+            background: #0f172a; border: 1px solid #334155; border-radius: 12px; padding: 10px 14px;
+            font-size: 13px; color: var(--text-dim);
+        }
+        .barra-info strong { color: var(--primary-light); font-size: 20px; }
+        .barra-total .btn { margin-top: 0; }
+
+        /* ---------- Botões ---------- */
+        .btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(180deg, #27ad79, #209869);
+            box-shadow: 0 6px 16px rgba(32,152,105,0.35);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background .3s, transform .3s;
+            margin-top: 10px;
             text-decoration: none;
             display: block;
             text-align: center;
-            box-sizing: border-box;
         }
-        .btn:hover { background: var(--primary-light); transform: translateY(-2px); }
-        
-        .btn-random {
-            background: #475569;
-            margin-bottom: 15px;
-            font-size: 14px;
-            padding: 10px;
-        }
+        .btn:hover { background: linear-gradient(180deg, #34dc9b, #26b77f); transform: translateY(-2px); }
+        .btn-random { background: #475569; margin: 0 0 15px; font-size: 14px; padding: 10px; }
         .btn-random:hover { background: #64748b; }
+        .btn-inicio { background: transparent; box-shadow: none; border: 2px solid var(--primary); color: white; margin-top: 0; }
+        .btn-inicio:hover { background: var(--primary); color: white; }
+        .btn:disabled { background: #475569; box-shadow: none; cursor: not-allowed; transform: none; }
 
-        .btn-inicio {
-            background: transparent;
-            border: 2px solid var(--primary);
-            color: white;
-            margin-top: 20px;
+        /* ---------- Etapa 3: pagamento ---------- */
+        .pag-grid {
+            display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr);
+            grid-template-areas: "topo" "info" "valor" "qr" "code" "copiar" "jogos" "alerta";
         }
-        .btn-inicio:hover {
-            background: var(--primary);
-            color: white;
-        }
+        .pag-topo { grid-area: topo; text-align: center; }
+        .pag-topo h2 { color: var(--primary-light); margin: 0 0 4px; font-size: 22px; }
+        .pag-topo p { color: var(--text-dim); margin: 0; font-size: 13px; }
 
-        .btn:disabled { background: #475569; cursor: not-allowed; }
-        
-        .pix-box { 
-            background: #f8fafc; 
-            color: #0f172a; 
-            padding: 15px; 
-            border-radius: 12px; 
-            text-align: center; 
-            font-weight: bold; 
-            margin: 15px 0; 
-            cursor: pointer; 
-            border: 2px solid transparent;
-            transition: 0.3s;
+        .pag-info {
+            grid-area: info; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+            background: rgba(255,255,255,0.03); border: 1px solid #334155; border-radius: 12px; padding: 8px 12px;
         }
-        .pix-box:active { border-color: var(--primary); }
-        .valor-total { color: var(--primary-light); font-weight: 800; font-size: 22px; text-align: center; margin: 15px 0; }
-        
-        /* Estilo da mensagem pulsante */
+        .pag-info div { min-width: 0; }
+        .pag-info span { display: block; color: var(--text-dim); font-size: 11px; }
+        .pag-info b { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+        .valor-destaque {
+            grid-area: valor; display: flex; justify-content: space-between; align-items: center;
+            background: rgba(38,208,139,0.08); border: 1px solid rgba(38,208,139,0.35); border-radius: 12px; padding: 6px 14px;
+        }
+        .valor-destaque small { color: var(--text-dim); font-size: 13px; }
+        .valor-destaque strong { color: var(--primary-light); font-size: 30px; font-weight: 800; }
+
+        .qr-wrap {
+            grid-area: qr; background: #fff; border-radius: 16px; padding: 10px; justify-self: center;
+            width: min(240px, 66vw);
+            width: min(240px, 66vw, 34dvh);
+            aspect-ratio: 1 / 1;
+        }
+        .qr-wrap img, .qr-wrap canvas { width: 100% !important; height: auto !important; display: block; }
+
+        .pix-code {
+            grid-area: code; width: 100%; background: #0f172a; color: var(--text-dim); border: 1px solid #334155;
+            border-radius: 12px; padding: 8px 10px; font-size: 11px; line-height: 1.35; font-family: ui-monospace, monospace;
+            resize: none; height: 70px;
+        }
+        .btn-copiar { grid-area: copiar; margin-top: 0; padding: 14px; }
+        .pag-grid .msg-alerta { grid-area: alerta; margin: 6px 0 0; }
+        .pag-grid .btn-inicio { grid-area: inicio; }
+
         .msg-alerta {
-            text-align: center;
-            font-size: 13px;
-            font-weight: bold;
-            color: var(--primary-light);
-            margin: 20px 0;
+            text-align: center; font-size: 13px; font-weight: bold; color: var(--primary-light);
             animation: pulsar 1.5s infinite ease-in-out;
         }
-
         @keyframes pulsar {
             0% { opacity: 0.6; transform: scale(0.98); }
             50% { opacity: 1; transform: scale(1); }
             100% { opacity: 0.6; transform: scale(0.98); }
         }
 
+        .toast {
+            position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translate(-50%, 30px); opacity: 0;
+            background: #0f172a; border: 1px solid var(--erro); color: var(--text); padding: 12px 18px;
+            border-radius: 12px; font-size: 14px; width: max-content; max-width: calc(100vw - 32px);
+            text-align: center; transition: .3s; pointer-events: none; z-index: 20;
+        }
+        .toast.ok { border-color: var(--primary-light); }
+        .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
         footer { text-align: center; margin-top: 25px; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 15px; }
+        footer p { color: var(--text-dim); font-size: 0.8rem; margin: 0; }
+
+        /* ---------- Marca ---------- */
+        h1.marca {
+            position: relative; overflow: hidden;
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 0 12px; padding: 20px 20px; color: var(--text); font-size: inherit; line-height: 1;
+            border-radius: 20px; border: 1px solid rgba(38,208,139,0.28);
+            background: linear-gradient(135deg, rgba(15,23,42,0.55), rgba(15,23,42,0.25));
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 8px 24px rgba(0,0,0,0.25);
+        }
+        /* brilho verde pulsando atrás do nome */
+        h1.marca::before {
+            content: ""; position: absolute; inset: 0; pointer-events: none;
+            background: radial-gradient(60% 120% at 50% 50%, rgba(38,208,139,0.32), rgba(38,208,139,0) 70%);
+            animation: pulsa 4s ease-in-out infinite;
+        }
+        @keyframes pulsa { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+
+        .marca-texto { position: relative; display: flex; flex-direction: column; align-items: center; }
+        .marca-nome {
+            font-size: 46px; font-weight: 900; letter-spacing: -1px; line-height: 1.05;
+            background: linear-gradient(180deg, #ffffff 10%, #9cf0c9 100%);
+            -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 1px 0 #0d6b47) drop-shadow(0 2px 0 #0b5a3c) drop-shadow(0 3px 0 #094a32) drop-shadow(0 8px 8px rgba(0,0,0,0.4));
+        }
+        .marca-sub {
+            margin-top: 10px; font-size: 13px; font-weight: 700; letter-spacing: 4px; text-transform: uppercase;
+            color: #f3c94f; display: flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap;
+        }
+        .marca-sub::before, .marca-sub::after { content: ""; width: 16px; height: 2px; border-radius: 2px; background: #f3c94f; opacity: .85; }
+
+        /* duas estrelinhas piscando */
+        .estrela { position: absolute; width: 14px; height: 14px; animation: cintila 2.8s ease-in-out infinite; }
+        .estrela.e1 { top: -10px; left: -28px; fill: #fff; }
+        .estrela.e2 { bottom: -6px; right: -28px; fill: #ffe27a; animation-delay: -1.4s; }
+        @keyframes cintila { 0%, 100% { opacity: .15; transform: scale(.5); } 50% { opacity: 1; transform: scale(1); } }
+
+        .container:is([data-step="2"], [data-step="3"], [data-step="4"], [data-step="5"]) h1.marca { padding: 10px 14px; }
+        .container:is([data-step="2"], [data-step="3"], [data-step="4"], [data-step="5"]) .marca-nome { font-size: 28px; }
+        .container:is([data-step="2"], [data-step="3"], [data-step="4"], [data-step="5"]) .marca-sub { font-size: 10px; letter-spacing: 3px; margin-top: 6px; }
+        .container:is([data-step="2"], [data-step="3"], [data-step="4"], [data-step="5"]) .estrela { width: 10px; height: 10px; }
+        .container:is([data-step="2"], [data-step="3"], [data-step="4"], [data-step="5"]) .estrela.e1 { left: -20px; top: -6px; }
+        .container:is([data-step="2"], [data-step="3"], [data-step="4"], [data-step="5"]) .estrela.e2 { right: -20px; bottom: -4px; }
+        @media (max-width: 480px) {
+            h1.marca { padding: 16px 14px; }
+            .marca-nome { font-size: 40px; }
+            .marca-sub { font-size: 12px; letter-spacing: 3px; }
+            .container[data-step="2"] .marca-nome { font-size: 24px; }
+        }
+
+        /* ---------- Layout mais compacto ---------- */
+        .container[data-step="2"] .regra { display: none; }
+        @media (max-width: 480px) {
+            .container[data-step="1"] h1.marca { padding: 12px 14px; margin-bottom: 8px; }
+            .container[data-step="1"] .marca-nome { font-size: 34px; }
+            .container[data-step="1"] .marca-sub { margin-top: 6px; }
+            .container[data-step="1"] .regra { margin-bottom: 12px; }
+            .container[data-step="1"] .etapas { margin-bottom: 12px; }
+            .s1-form label { margin: 10px 0 4px; }
+            .s1-form input { padding: 12px; }
+            .resumo-cota { margin-top: 12px; }
+            .resumo-cota div { padding: 7px 4px; }
+            .container[data-step="1"] .valor-total { margin: 10px 0 2px; font-size: 22px; }
+            .container[data-step="2"] .etapas { margin-bottom: 10px; }
+            .s2-topo { margin-bottom: 10px; }
+            .s2-topo p { display: none; }
+            .link-voltar { margin-bottom: 2px; }
+            .btn-sorteio { padding: 9px 12px; margin-bottom: 12px; gap: 12px; }
+            .sorteio-icone { width: 38px; height: 38px; }
+            .sorteio-texto strong { font-size: 14px; }
+            #areaJogos { gap: 12px; }
+            .cota-card { padding: 12px 12px 12px 16px; }
+            .cota-card::after { font-size: 130px; bottom: -24px; }
+            .cota-topo { margin-bottom: 8px; padding-bottom: 8px; }
+            .cota-num { width: 30px; height: 30px; font-size: 14px; }
+            .cota-jogos { gap: 8px; }
+            .cota-jogos .bloco-jogo { padding: 10px; }
+            .cota-jogos .bloco-jogo h4 { margin-bottom: 6px; font-size: 11px; }
+            .barra-total { padding-top: 10px; }
+        }
+
+        /* ---------- Espelho dos jogos ---------- */
+        .espelho {
+            background: linear-gradient(180deg, #14233a, #0f1a2e); border: 1px solid rgba(38,208,139,0.35);
+            border-radius: 18px; padding: 12px; box-shadow: 0 10px 26px rgba(0,0,0,0.35);
+        }
+        .esp-cab { text-align: center; padding-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+        .esp-titulo { font-size: 15px; font-weight: 900; letter-spacing: .8px; color: #fff; }
+        .esp-titulo span { color: #f3c94f; }
+        .esp-part { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--text-dim); }
+        .esp-part strong { color: var(--text); font-size: 15px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .esp-part em { font-style: normal; font-size: 11px; white-space: nowrap; }
+        .esp-cotas { display: grid; gap: 10px; margin: 10px 0; align-content: start; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+        .esp-cota {
+            background: radial-gradient(circle at 100% 0%, rgba(243,201,79,0.12), rgba(243,201,79,0) 50%), linear-gradient(135deg, #1b4a43 0%, #17324a 45%, #11203a 100%);
+            border: 1px solid rgba(38,208,139,0.28); border-radius: 12px; padding: 10px 12px; min-width: 0;
+            container-type: inline-size;
+        }
+        .esp-cota-topo { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+        .esp-cota-nome { font-size: 11px; font-weight: 800; letter-spacing: 1.4px; color: var(--primary-light); }
+        .esp-cota-nome::before { content: "‹ "; color: #f3c94f; }
+        .esp-cota-nome::after { content: " ›"; color: #f3c94f; }
+        .esp-cota-val { font-size: 10.5px; color: var(--text-dim); }
+        /* Padrão único: TODAS as dezenas em bolinhas verdes, qualquer quantidade de cotas */
+        .esp-jogo { display: grid; grid-template-columns: 22px minmax(0, 1fr); align-items: center; gap: 6px; margin-top: 6px; }
+        .esp-jogo .lb { color: var(--text-dim); font-size: 11px; font-weight: 700; }
+        .esp-jogo .lb-l { display: none; }
+        .esp-nums { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; min-width: 0; }
+        .esp-nums .n {
+            justify-self: center; width: 100%; max-width: 44px; aspect-ratio: 1; border-radius: 50%;
+            display: grid; place-items: center; line-height: 1; text-align: center;
+            font-size: 13px; font-weight: 800; color: #04281a; font-variant-numeric: tabular-nums;
+            background: radial-gradient(circle at 35% 28%, #7af0bb, #22a874 62%, #137a53); box-shadow: 0 2px 4px rgba(0,0,0,0.35);
+        }
+        @supports (width: 1cqi) {
+            .esp-nums { gap: clamp(2px, 1.6cqi, 8px); }
+            .esp-nums .n { font-size: clamp(9px, 4.6cqi, 17px); }
+        }
+
+        .esp-total { display: grid; grid-template-columns: 1fr 1fr 1.5fr; gap: 6px; }
+        .esp-total div { background: rgba(255,255,255,0.04); border-radius: 10px; padding: 6px 8px; text-align: center; }
+        .esp-total small { display: block; font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: .6px; }
+        .esp-total b { font-size: 16px; }
+        .esp-total .valor b { color: var(--primary-light); font-size: 19px; }
+
+        .esp-acoes { display: grid; gap: 8px; margin-top: 12px; }
+        .esp-acoes .btn { margin-top: 0; padding: 14px; }
+        .esp-salvar-linha { display: flex; gap: 8px; }
+        .btn-salvar {
+            flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 13px 10px; cursor: pointer;
+            border-radius: 12px; border: 1px solid rgba(243,201,79,0.55); background: rgba(243,201,79,0.10);
+            color: #fff3bf; font-weight: 800; font-size: 14px; font-family: inherit; transition: background .3s, transform .2s;
+        }
+        .btn-salvar:hover { background: rgba(243,201,79,0.18); transform: translateY(-1px); }
+        .btn-salvar svg, .btn-share svg { width: 20px; height: 20px; flex: none; }
+        .btn-share {
+            flex: none; width: 52px; display: grid; place-items: center; cursor: pointer; border-radius: 12px;
+            border: 1px solid rgba(37,211,102,0.5); background: rgba(37,211,102,0.12); color: #6dffa7; transition: background .3s;
+        }
+        .btn-share:hover { background: rgba(37,211,102,0.22); }
+        .btn-share[hidden] { display: none; }
+        .esp-dica { margin: 2px 0 0; font-size: 12px; color: var(--text-dim); text-align: center; }
+        .pag-espelho { grid-column: 1 / -1; margin: 0 auto; }
+        @media (min-width: 700px) {
+            .container[data-step="3"] { max-width: 560px; }
+            .container[data-step="3"][data-esp-n="2"] { max-width: 820px; }
+            .container[data-step="3"][data-esp-n="3"] { max-width: 1160px; }
+            .container[data-step="3"][data-esp-n="4"] { max-width: 1480px; }
+            .container[data-step="3"][data-esp-n="5"] { max-width: 1760px; }
+            .espelho { padding: 18px; }
+            .esp-titulo { font-size: 18px; }
+            .esp-acoes { grid-template-columns: 1fr 1fr; max-width: 560px; width: 100%; margin-left: auto; margin-right: auto; }
+            .esp-dica { grid-column: 1 / -1; }
+        }
+
+        /* ---------- Celular pequeno ---------- */
+        @media (max-width: 480px) {
+            body { padding: 8px; }
+            .container { --pad: 16px; border-radius: 20px; }
+            .grid-numeros { gap: 6px; }
+            .bloco-jogo { padding: 12px; }
+            h1 { font-size: 21px; }
+            .valor-total { font-size: 24px; margin-top: 14px; }
+
+            /* Pagamento compacto: QR + código + botão cabem sem rolar */
+            .container:is([data-step="3"], [data-step="4"]) { --pad: 14px; }
+            .container:is([data-step="3"], [data-step="4"]) h1,
+            .container:is([data-step="3"], [data-step="4"]) .regra,
+            .container:is([data-step="3"], [data-step="4"]) .etapas,
+            .container:is([data-step="3"], [data-step="4"]) footer { display: none; }
+            .pag-topo h2 { font-size: 19px; margin-bottom: 2px; }
+            .pag-topo p { font-size: 12px; }
+            .qr-wrap { padding: 8px; border-radius: 12px; }
+            .pix-code { height: 64px; }
+            .btn-copiar { padding: 13px; }
+        }
+        @media (max-width: 480px) and (max-height: 640px) {
+            .qr-wrap { width: min(200px, 60vw, 30dvh); }
+            .pix-code { height: 58px; font-size: 10px; }
+        }
+
+        /* ---------- Tablet ---------- */
+        @media (min-width: 700px) {
+            body { padding: 32px; }
+            .container { max-width: 640px; }
+            .container[data-step="2"] { max-width: 860px; }
+            .barra-total { grid-template-columns: 1fr minmax(260px, 340px); align-items: center; }
+            .btn-random { max-width: 360px; margin-left: auto; margin-right: auto; }
+
+            .pag-grid {
+                grid-template-columns: 280px minmax(0, 1fr); column-gap: 32px; align-content: start;
+                grid-template-areas:
+                    "topo   topo"
+                    "qr     info"
+                    "qr     valor"
+                    "qr     code"
+                    "qr     copiar"
+                    "qr     jogos"
+                    "alerta alerta";
+            }
+            .pag-topo { margin-bottom: 6px; }
+            .pag-topo h2 { font-size: 26px; }
+            .pag-topo p { font-size: 14px; }
+            .qr-wrap { width: 280px; padding: 14px; align-self: start; justify-self: start; }
+            .valor-destaque { padding: 12px 18px; }
+            .valor-destaque strong { font-size: 36px; }
+            .pix-code { height: 96px; font-size: 12px; padding: 10px 12px; }
+            .btn-copiar { padding: 16px; }
+        }
+
+        /* ---------- Computador ---------- */
+        @media (min-width: 960px) {
+            .container { --pad: 40px; }
+            .container[data-step="1"], .container[data-step="4"] { max-width: 920px; }
+            .container[data-step="2"] { max-width: 1100px; }
+            h1 { font-size: 28px; }
+
+            .s1-grid { grid-template-columns: 1fr 1fr; gap: 32px; align-items: center; }
+            .s1-resumo {
+                background: rgba(255,255,255,0.03); border: 1px solid #334155; border-radius: 18px; padding: 22px;
+            }
+            .s1-resumo .resumo-cota { margin-top: 0; }
+            .resumo-cota strong { font-size: 20px; }
+            .valor-total { font-size: 32px; }
+
+            .s2-topo { margin-bottom: 18px; }
+        }
+
+
+        [hidden] { display: none !important; }
+
+        /* ---------- Escolha do pagamento ---------- */
+        .pag-resumo { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+        .pag-resumo div { background: rgba(255,255,255,0.03); border: 1px solid #334155; border-radius: 12px; padding: 8px 10px; min-width: 0; }
+        .pag-resumo span { display: block; color: var(--text-dim); font-size: 11px; }
+        .pag-resumo b { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .pag-resumo .valor b { color: var(--primary-light); font-size: 16px; }
+        .opcoes-pag { display: grid; gap: 10px; margin-bottom: 12px; }
+        .opcao-pag {
+            display: flex; align-items: center; gap: 14px; width: 100%; padding: 16px; text-align: left; cursor: pointer;
+            color: var(--text); font-family: inherit; background: #0f172a; border: 2px solid #334155; border-radius: 16px;
+            transition: border-color .25s, background .25s, box-shadow .25s;
+        }
+        .opcao-pag:hover { border-color: #64748b; }
+        .opcao-pag.sel { border-color: var(--primary-light); background: rgba(38,208,139,0.10); box-shadow: 0 0 0 3px rgba(38,208,139,0.12); }
+        .op-ico { flex: none; width: 48px; height: 48px; display: grid; place-items: center; font-size: 28px; background: rgba(255,255,255,0.05); border-radius: 12px; }
+        .op-txt { flex: 1; min-width: 0; }
+        .op-txt strong { display: block; font-size: 18px; letter-spacing: .5px; }
+        .op-txt small { display: block; color: var(--text-dim); font-size: 12.5px; margin-top: 2px; }
+        .op-check { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 2px solid #475569; display: grid; place-items: center; transition: .25s; }
+        .opcao-pag.sel .op-check { border-color: var(--primary-light); background: var(--primary-light); }
+        .opcao-pag.sel .op-check::after { content: "✓"; color: #04281a; font-weight: 900; font-size: 14px; }
+
+        /* ---------- Pop-up ---------- */
+        .modal { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(2,6,23,0.78); backdrop-filter: blur(3px); }
+        .modal-box { width: 100%; max-width: 400px; background: var(--card-bg); border: 1px solid rgba(38,208,139,0.4); border-radius: 20px; padding: 24px 20px 20px; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,0.6); animation: fadeIn .25s ease; }
+        .modal-ico { font-size: 40px; line-height: 1; margin-bottom: 10px; }
+        .modal-box p { margin: 0 0 18px; color: var(--text); font-size: 15.5px; line-height: 1.5; }
+        .modal-box .btn { margin-top: 0; }
+        .modal-box .btn + .btn { margin-top: 8px; }
+
+        /* ---------- PIX: botão dos jogos / espelho: pagamento e status ---------- */
+        .pag-grid .btn-jogos {
+            grid-area: jogos; margin-top: 0; padding: 14px; color: #3a2a00;
+            background: linear-gradient(180deg, #fff0a6, #e8bb3a); box-shadow: 0 6px 16px rgba(232,187,58,0.30);
+        }
+        .pag-grid .btn-jogos:hover { background: linear-gradient(180deg, #fff6c4, #f0c54a); }
+        .esp-sub { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; font-size: 11px; color: var(--text-dim); }
+        .esp-sub b { color: #f3c94f; letter-spacing: .6px; }
+        .esp-pagto { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+        .esp-pagto div { background: rgba(255,255,255,0.04); border: 1px solid transparent; border-radius: 10px; padding: 6px 8px; text-align: center; }
+        .esp-pagto small { display: block; font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: .6px; }
+        .esp-pagto b { font-size: 15px; }
+        .esp-pagto .st-pendente { background: rgba(243,201,79,0.14); border-color: rgba(243,201,79,0.6); }
+        .esp-pagto .st-pendente b { color: #f3c94f; }
+        .esp-pagto .st-pago { background: rgba(38,208,139,0.16); border-color: rgba(38,208,139,0.75); }
+        .esp-pagto .st-pago b { color: var(--primary-light); }
+        .esp-acoes .link-voltar { text-align: center; margin: 0 auto; padding: 6px 10px; }
+        @media (max-width: 480px) { .pag-resumo { grid-template-columns: 1.4fr 1fr 1fr; } .op-txt small { font-size: 12px; } }
+
+        @media (prefers-reduced-motion: reduce) {
+            * { animation: none !important; transition: none !important; }
+        }
     </style>
 </head>
 <body>
 
-<div class="container">
-    <h1>BOLÃO MEGA SENA</h1>
-    <p style="text-align:center; font-size: 13px; color: #94a3b8; margin-top: 0;">Regra: 1 Cota = 5 Jogos de 6 números</p>
-    
+<div class="container" id="app" data-step="1">
+    <h1 class="marca" aria-label="Bolão Mega Sena">
+        <span class="marca-texto">
+            <svg class="estrela e1" viewBox="-6 -6 12 12" aria-hidden="true"><path d="M0,-5 L1.3,-1.3 L5,0 L1.3,1.3 L0,5 L-1.3,1.3 L-5,0 L-1.3,-1.3Z"/></svg>
+            <span class="marca-nome">Bolão</span>
+            <span class="marca-sub">Mega Sena</span>
+            <svg class="estrela e2" viewBox="-6 -6 12 12" aria-hidden="true"><path d="M0,-5 L1.3,-1.3 L5,0 L1.3,1.3 L0,5 L-1.3,1.3 L-5,0 L-1.3,-1.3Z"/></svg>
+        </span>
+    </h1>
+    <p class="regra">Regra: 1 cota = 3 jogos de 6 números = R$ 18,00</p>
+
+    <div class="etapas" id="etapas"><span class="on">Dados</span><span>Jogos</span><span>Pagamento</span><span>Espelho</span></div>
+
+    <!-- ETAPA 1 -->
     <div id="step1" class="step active">
-        <label>Nome Completo</label>
-        <input type="text" id="nome" placeholder="Seu nome">
-        
-        <label>WhatsApp</label>
-        <input type="tel" id="tel" placeholder="(00) 00000-0000" maxlength="15">
+        <div class="s1-grid">
+            <div class="s1-form">
+                <label for="nome">Nome</label>
+                <input type="text" id="nome" placeholder="Seu nome" autocomplete="given-name">
 
-        <label>Quantidade de Cotas</label>
-        <input type="number" id="cotas" value="1" min="1" oninput="atualizarValorTotal()">
-        
-        <div class="valor-total" id="txtTotal">Total: R$ 30,00</div>
-        
-        <button class="btn" onclick="proximoPasso()">MONTAR MEUS JOGOS</button>
-    </div>
+                <label for="sobrenome">Sobrenome</label>
+                <input type="text" id="sobrenome" placeholder="Seu sobrenome" autocomplete="family-name">
 
-    <div id="step2" class="step">
-        <h3 style="text-align:center; margin-bottom: 10px;">Digite seus números:</h3>
-        <button class="btn btn-random" onclick="gerarNumerosAleatorios()">🎲 GERAR JOGOS ALEATÓRIOS</button>
-        <div id="areaJogos"></div>
-        <button class="btn" id="btnFinalizar" onclick="enviarParaPlanilha()">CONFIRMAR E FINALIZAR</button>
-    </div>
+                <label for="tel">WhatsApp</label>
+                <input type="tel" id="tel" placeholder="(00) 00000-0000" maxlength="15" autocomplete="tel">
 
-    <div id="step3" class="step">
-        <h2 style="text-align:center; color: var(--primary-light)">Tudo pronto! 🍀</h2>
-        <p style="text-align:center; color: #94a3b8;">Sua reserva foi enviada. Realize o pagamento PIX para confirmar:</p>
-        <div class="pix-box" onclick="copiarPix()">
-            28999030157<br>
-            <small>(Toque para copiar a chave)</small>
+                <label for="cotas">Quantidade de Cotas</label>
+                <div class="cotas-box">
+                    <button type="button" class="btn-step" onclick="mudarCotas(-1)" aria-label="Diminuir cotas">−</button>
+                    <input type="number" id="cotas" value="1" min="1" max="100" inputmode="numeric" oninput="atualizarValorTotal()">
+                    <button type="button" class="btn-step" onclick="mudarCotas(1)" aria-label="Aumentar cotas">+</button>
+                </div>
+            </div>
+
+            <div class="s1-resumo">
+                <div class="resumo-cota">
+                    <div><small>Cotas</small><strong id="rCotas">1</strong></div>
+                    <div><small>Jogos</small><strong id="rJogos">3</strong></div>
+                    <div><small>Por jogo</small><strong>R$ 6,00</strong></div>
+                </div>
+
+                <div class="valor-total" id="txtTotal">Total: R$ 18,00</div>
+
+                <button class="btn" onclick="proximoPasso()">MONTAR MEUS JOGOS</button>
+            </div>
         </div>
-        <p class="msg-alerta">⚠️ Após o pagamento, envie o comprovante ao organizador.</p>
-        <button class="btn btn-inicio" onclick="window.location.href='https://maciiellucas.github.io/bolao/'">VOLTAR AO INÍCIO</button>
+    </div>
+
+    <!-- ETAPA 2 -->
+    <div id="step2" class="step">
+        <button class="link-voltar" onclick="voltarEtapa1()">← Alterar nome ou cotas</button>
+        <div class="s2-topo">
+            <h3>Digite seus números</h3>
+            <p>Dezenas de 01 a 60. Não pode repetir um jogo já registrado, em qualquer ordem.</p>
+        </div>
+        <button type="button" class="btn-sorteio" onclick="gerarNumerosAleatorios()">
+            <span class="sorteio-icone" id="dadoIcone">
+                <svg viewBox="0 0 48 48" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="dadoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0a6"/><stop offset=".5" stop-color="#e8bb3a"/><stop offset="1" stop-color="#a87708"/></linearGradient>
+                        <radialGradient id="dadoP" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#6b4a05"/><stop offset="1" stop-color="#2c1d00"/></radialGradient>
+                    </defs>
+                    <g transform="rotate(-8 24 24)">
+                        <rect x="5" y="5" width="38" height="38" rx="10" fill="url(#dadoG)"/>
+                        <rect x="5.8" y="5.8" width="36.4" height="36.4" rx="9.4" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.2"/>
+                        <path d="M10,13 Q24,7 38,13" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-linecap="round" fill="none"/>
+                        <circle id="dadoTL" cx="15.5" cy="15.5" r="3.3" fill="url(#dadoP)"/><circle id="dadoTR" cx="32.5" cy="15.5" r="3.3" fill="url(#dadoP)"/>
+                        <circle id="dadoML" cx="15.5" cy="24" r="3.3" fill="url(#dadoP)" style="display:none"/><circle id="dadoMR" cx="32.5" cy="24" r="3.3" fill="url(#dadoP)" style="display:none"/>
+                        <circle id="dadoC" cx="24" cy="24" r="3.3" fill="url(#dadoP)"/>
+                        <circle id="dadoBL" cx="15.5" cy="32.5" r="3.3" fill="url(#dadoP)"/><circle id="dadoBR" cx="32.5" cy="32.5" r="3.3" fill="url(#dadoP)"/>
+                    </g>
+                </svg>
+            </span>
+            <span class="sorteio-texto">
+                <strong>Gerar jogos aleatórios</strong>
+                <small>Preenche todas as cotas de uma vez</small>
+            </span>
+            <span class="sorteio-chip">Sortear</span>
+        </button>
+        <div id="areaJogos"></div>
+
+        <div class="barra-total">
+            <div class="barra-info">
+                <span><span id="infoPreench">0</span> de <span id="infoTotal">3</span> jogos prontos</span>
+                <span>Total <strong id="infoValor">R$ 18,00</strong></span>
+            </div>
+            <button class="btn" id="btnFinalizar" onclick="irParaEscolhaPagamento()">ESCOLHER PAGAMENTO</button>
+        </div>
+    </div>
+
+    <!-- ETAPA 5: ESCOLHA DA FORMA DE PAGAMENTO -->
+    <div id="step5" class="step">
+        <button class="link-voltar" onclick="mostrarEtapa(2)">← Revisar meus jogos</button>
+        <div class="s2-topo">
+            <h3>Como você vai pagar?</h3>
+            <p>Escolha a forma de pagamento para enviar seus jogos.</p>
+        </div>
+        <div class="pag-resumo">
+            <div><span>Participante</span><b id="escNome"></b></div>
+            <div><span>Jogos</span><b id="escQtd"></b></div>
+            <div class="valor"><span>Total</span><b id="escValor"></b></div>
+        </div>
+        <div class="opcoes-pag" role="radiogroup" aria-label="Forma de pagamento">
+            <button type="button" class="opcao-pag" data-forma="PIX" role="radio" aria-checked="false" onclick="escolherForma('PIX')">
+                <span class="op-ico">📲</span>
+                <span class="op-txt"><strong>PIX</strong><small>QR Code ou copia e cola, pague agora</small></span>
+                <span class="op-check"></span>
+            </button>
+            <button type="button" class="opcao-pag" data-forma="DINHEIRO" role="radio" aria-checked="false" onclick="escolherForma('DINHEIRO')">
+                <span class="op-ico">💵</span>
+                <span class="op-txt"><strong>DINHEIRO</strong><small>Pague pessoalmente ao responsável</small></span>
+                <span class="op-check"></span>
+            </button>
+        </div>
+        <button class="btn" id="btnConfirmarPag" onclick="confirmarPagamento()" disabled>ESCOLHA A FORMA DE PAGAMENTO</button>
+    </div>
+
+    <!-- ETAPA 3: ESPELHO -->
+    <div id="step3" class="step">
+        <div class="espelho" id="espelho">
+            <div class="esp-cab">
+                <div class="esp-titulo">ESPELHO DO BOLÃO <span>· MEGA-SENA</span></div>
+                <div class="esp-part"><span>Participante: <strong id="espNome"></strong></span></div>
+                <div class="esp-sub"><span>Participação <b id="espId"></b></span><span id="espData"></span></div>
+            </div>
+            <div class="esp-cotas" id="espCotas"></div>
+            <div class="esp-total">
+                <div><small>Cotas</small><b id="espTCotas">0</b></div>
+                <div><small>Jogos</small><b id="espTJogos">0</b></div>
+                <div class="valor"><small>Valor total</small><b id="espTValor">R$ 0,00</b></div>
+            </div>
+            <div class="esp-pagto">
+                <div><small>Pagamento</small><b id="espForma"></b></div>
+                <div id="espStatusBox" class="st-pendente"><small>Status</small><b id="espStatus"></b></div>
+            </div>
+        </div>
+        <div class="esp-acoes" id="espAcoes">
+            <div class="esp-salvar-linha">
+                <button type="button" class="btn-salvar" onclick="salvarEspelho()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+                    SALVAR ESPELHO DOS JOGOS
+                </button>
+                <button type="button" class="btn-share" id="btnCompartilhar" onclick="compartilharEspelho()" aria-label="Compartilhar espelho" hidden>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg>
+                </button>
+            </div>
+            <button type="button" class="btn" id="btnEspPix" onclick="reabrirPix()" hidden>VER PIX PARA PAGAR</button>
+            <button type="button" class="link-voltar" onclick="voltarInicio()">Voltar ao início</button>
+            <p class="esp-dica" id="espDica" hidden>Muitos jogos? Toque em SALVAR para gerar uma imagem compacta com todos.</p>
+        </div>
+    </div>
+
+    <!-- ETAPA 4: PIX -->
+    <div id="step4" class="step">
+        <div class="pag-grid">
+            <div class="pag-topo">
+                <h2>Jogos registrados! 🍀</h2>
+                <p>Pague com Pix para confirmar sua participação.</p>
+            </div>
+
+            <div class="pag-info">
+                <div><span>Participante</span><b id="pagNome"></b></div>
+                <div><span>Quantidade</span><b id="pagQtd"></b></div>
+            </div>
+
+            <div class="valor-destaque">
+                <small>Valor a pagar</small>
+                <strong id="pagValor">R$ 0,00</strong>
+            </div>
+
+            <div class="qr-wrap" id="qrcode"></div>
+
+            <textarea class="pix-code" id="pixCode" readonly aria-label="Código Pix Copia e Cola"></textarea>
+            <button class="btn btn-copiar" id="btnCopiar" onclick="copiarPix()">COPIAR CÓDIGO PIX</button>
+
+            <button type="button" class="btn btn-jogos" onclick="verMeusJogos()">VISUALIZAR MEUS JOGOS</button>
+            <p class="msg-alerta">⚠️ Após o pagamento, envie o comprovante ao responsável pelo bolão.</p>
+        </div>
     </div>
 
     <footer>
-        <p style="color: var(--text-dim); font-size: 0.8rem;">&copy; 2025 | Maciel Poppe</p>
+        <p>&copy; 2025 | Maciel Poppe</p>
     </footer>
 </div>
 
-<script>
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwKW-gjWFKMwf-i_puZwg3fS4r6x8N9xl9lY4pcupC5FWPTDdqO7t_wwPhuF3BATg_R-w/exec"; 
-    const PRECO_COTA = 30.00;
-    const CHAVE_PIX = "28999030157";
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-    document.getElementById('tel').addEventListener('input', (e) => {
+<div class="modal" id="modal" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalMsg">
+        <div class="modal-ico" id="modalIco"></div>
+        <p id="modalMsg"></p>
+        <button type="button" class="btn" id="modalOk">ENTENDI</button>
+        <button type="button" class="btn btn-inicio" id="modalCancel" hidden>Voltar</button>
+    </div>
+</div>
+
+<script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzilkVriSoMAl0S1ynGwdknMgK61bnEp_EtlHgJBzvY0FxeVcGX0NlkY-SxCZv1-IbF6g/exec";
+
+    // Regras do bolão
+    const JOGOS_POR_COTA = 3;
+    const PRECO_JOGO = 6.00;
+    const PRECO_COTA = JOGOS_POR_COTA * PRECO_JOGO; // R$ 18,00
+    const MAX_COTAS = 100;
+    const MSG_DUPLICADO = "Este jogo já foi registrado! Escolha outra combinação.";
+    const MSG_COPIADO = "Código Pix copiado com sucesso! Agora é só realizar o pagamento.";
+
+    // Pix (CPF do organizador, somente números)
+    const CHAVE_PIX = "17154180773";
+    const PIX_NOME = "MACIEL POPPE";   // até 25 caracteres, sem acentos
+    const PIX_CIDADE = "CASTELO";      // até 15 caracteres, sem acentos
+
+    let jogosServidor = new Set();   // combinações já gravadas na planilha
+    let totalJogos = 0;
+    let codigoPix = "";
+
+    const brl = v => "R$ " + v.toFixed(2).replace(".", ",");
+    const $ = id => document.getElementById(id);
+
+    /* ---------- Máscara do telefone ---------- */
+    $('tel').addEventListener('input', (e) => {
         let val = e.target.value.replace(/\D/g, '').match(/(\d{0,2})(\d{0,5})(\d{0,4})/);
         e.target.value = !val[2] ? val[1] : '(' + val[1] + ') ' + val[2] + (val[3] ? '-' + val[3] : '');
     });
 
+    /* ---------- Utilidades de tela ---------- */
+    function aviso(msg, tipo) {
+        const t = $('toast');
+        t.innerText = msg;
+        t.classList.toggle('ok', tipo === 'ok');
+        t.classList.add('show');
+        clearTimeout(aviso._t);
+        aviso._t = setTimeout(() => t.classList.remove('show'), 4500);
+    }
+
+    // posição de cada tela na barra de etapas: Dados, Jogos, Pagamento, Espelho
+    const ETAPA_BARRA = { 1: 1, 2: 2, 5: 3, 4: 3, 3: 4 };
+    function mostrarEtapa(n) {
+        [1, 2, 3, 4, 5].forEach(i => $('step' + i).classList.toggle('active', i === n));
+        document.querySelectorAll('#etapas span').forEach((el, i) => el.classList.toggle('on', i < ETAPA_BARRA[n]));
+        $('app').dataset.step = n;
+        window.scrollTo(0, 0);
+    }
+
+    function voltarEtapa1() { mostrarEtapa(1); }
+
+    /* ---------- Etapa 1: cotas e valor ---------- */
+    function getCotas() {
+        let c = parseInt($('cotas').value);
+        if (isNaN(c) || c < 1) c = 1;
+        if (c > MAX_COTAS) c = MAX_COTAS;
+        return c;
+    }
+
+    function mudarCotas(delta) {
+        $('cotas').value = Math.min(MAX_COTAS, Math.max(1, getCotas() + delta));
+        atualizarValorTotal();
+    }
+
     function atualizarValorTotal() {
-        const qtd = document.getElementById('cotas').value;
-        const total = qtd * PRECO_COTA;
-        document.getElementById('txtTotal').innerText = `Total: R$ ${total.toFixed(2).replace('.',',')}`;
+        const qtd = getCotas();
+        $('rCotas').innerText = qtd;
+        $('rJogos').innerText = qtd * JOGOS_POR_COTA;
+        $('txtTotal').innerText = `Total: ${brl(qtd * PRECO_COTA)}`;
     }
 
-    function proximoPasso() {
-        const nome = document.getElementById('nome').value;
-        const tel = document.getElementById('tel').value;
-        const cotas = document.getElementById('cotas').value;
-
-        if(!nome || tel.length < 14) {
-            alert("Por favor, preencha seu nome e WhatsApp corretamente.");
-            return;
+    /* ---------- Jogos já registrados (servidor) ---------- */
+    async function carregarJogosServidor() {
+        try {
+            const r = await fetch(SCRIPT_URL + "?action=jogos&t=" + Date.now());
+            const lista = await r.json();
+            if (Array.isArray(lista)) jogosServidor = new Set(lista);
+            return true;
+        } catch (e) {
+            return false; // o servidor ainda confere tudo no momento do envio
         }
-
-        const area = document.getElementById('areaJogos');
-        area.innerHTML = "";
-        const totalJogos = cotas * 5;
-
-        for(let i = 1; i <= totalJogos; i++) {
-            area.innerHTML += `
-                <div class="bloco-jogo">
-                    <h4>Jogo #${i}</h4>
-                    <div class="grid-numeros">
-                        ${[1,2,3,4,5,6].map(n => `
-                            <input type="number" 
-                                   class="num-input j-${i}" 
-                                   placeholder="00"
-                                   oninput="pularProximo(this, ${i})">
-                        `).join('')}
-                    </div>
-                </div>
-            `;
-        }
-        document.getElementById('step1').classList.remove('active');
-        document.getElementById('step2').classList.add('active');
-        window.scrollTo(0,0);
     }
 
-    function gerarNumerosAleatorios() {
-        const cotas = document.getElementById('cotas').value;
-        const totalJogos = cotas * 5;
+    /* ---------- Etapa 2: montar jogos ---------- */
+    async function proximoPasso() {
+        const nome = $('nome').value.trim();
+        const tel = $('tel').value;
 
-        for (let i = 1; i <= totalJogos; i++) {
-            let numeros = [];
-            while (numeros.length < 6) {
-                let r = Math.floor(Math.random() * 60) + 1;
-                if (!numeros.includes(r)) numeros.push(r);
+        if (!nome) { aviso("Preencha seu nome."); $('nome').focus(); return; }
+        if (!$('sobrenome').value.trim()) { aviso("Preencha seu sobrenome."); $('sobrenome').focus(); return; }
+        if (tel.length < 14) { aviso("Preencha o WhatsApp com DDD e número."); $('tel').focus(); return; }
+
+        const cotas = getCotas();
+        $('cotas').value = cotas;
+        atualizarValorTotal();
+        totalJogos = cotas * JOGOS_POR_COTA;
+
+        const area = $('areaJogos');
+        let html = "";
+        for (let c = 1; c <= cotas; c++) {
+            let jogosHtml = "";
+            for (let k = 1; k <= JOGOS_POR_COTA; k++) {
+                const i = (c - 1) * JOGOS_POR_COTA + k;
+                jogosHtml += `
+                    <div class="bloco-jogo" id="bloco-${i}">
+                        <h4><span>Jogo #${i}</span></h4>
+                        <div class="grid-numeros">
+                            ${[1,2,3,4,5,6].map(() => `
+                                <input type="text" inputmode="numeric" maxlength="2"
+                                       class="num-input j-${i}" placeholder="00" aria-label="Dezena do jogo ${i}"
+                                       oninput="pularProximo(this, ${i})" onblur="completarZero(this)">
+                            `).join('')}
+                        </div>
+                        <div class="msg-jogo" id="msg-${i}"></div>
+                    </div>`;
             }
-            numeros.sort((a, b) => a - b);
-            
-            const inputs = document.querySelectorAll(`.j-${i}`);
-            inputs.forEach((input, index) => {
-                let num = numeros[index];
-                input.value = num < 10 ? '0' + num : num;
-            });
+            html += `
+                <section class="cota-card" id="cota-${c}" data-n="${c}">
+                    <div class="cota-topo">
+                        <div class="cota-titulo">
+                            <span class="cota-num">${c}</span>
+                            <div><strong>Cota ${c}</strong><small>${JOGOS_POR_COTA} jogos · ${brl(PRECO_COTA)}</small></div>
+                        </div>
+                        <span class="cota-status" id="cotaProg-${c}">0/${JOGOS_POR_COTA} jogos</span>
+                    </div>
+                    <div class="cota-jogos">${jogosHtml}</div>
+                </section>`;
         }
+        area.innerHTML = html;
+
+        $('infoTotal').innerText = totalJogos;
+        $('infoValor').innerText = brl(cotas * PRECO_COTA);
+        $('btnFinalizar').innerText = `ESCOLHER PAGAMENTO · ${brl(cotas * PRECO_COTA)}`;
+        $('btnFinalizar').disabled = false;
+        revalidarTodos();
+        mostrarEtapa(2);
+        carregarJogosServidor().then(revalidarTodos);
+    }
+
+    function numerosDoJogo(i) {
+        return Array.from(document.querySelectorAll(`.j-${i}`))
+            .map(inp => parseInt(inp.value))
+            .filter(n => !isNaN(n) && n >= 1 && n <= 60);
+    }
+
+    function chaveJogo(nums) {
+        return [...nums].sort((a, b) => a - b).map(n => n < 10 ? '0' + n : '' + n).join('-');
+    }
+
+    function completarZero(input) {
+        if (input.value.length === 1) input.value = '0' + input.value;
+        if (input.value === '00') input.value = '01';
+        revalidarTodos();
     }
 
     function pularProximo(input, jogoId) {
-        if(input.value.length >= 2) {
-            if(parseInt(input.value) > 60) input.value = 60;
-            if(parseInt(input.value) < 1) input.value = "01";
-            
-            let inputsDoJogo = document.querySelectorAll(`.j-${jogoId}`);
-            for(let i = 0; i < inputsDoJogo.length; i++) {
-                if(inputsDoJogo[i] === input && inputsDoJogo[i+1]) {
-                    inputsDoJogo[i+1].focus();
+        input.value = input.value.replace(/\D/g, '').slice(0, 2);
+        let avancar = false;
+
+        if (input.value.length === 2) {
+            if (parseInt(input.value) > 60) input.value = "60";
+            if (parseInt(input.value) < 1) input.value = "01";
+            avancar = true;
+        } else if (input.value.length === 1 && parseInt(input.value) > 6) {
+            // 7, 8 ou 9 só podem ser números de um dígito
+            input.value = '0' + input.value;
+            avancar = true;
+        }
+
+        if (avancar) {
+            const inputs = document.querySelectorAll(`.j-${jogoId}`);
+            for (let k = 0; k < inputs.length; k++) {
+                if (inputs[k] === input) {
+                    if (inputs[k + 1]) {
+                        inputs[k + 1].focus();
+                    } else {
+                        // último número do jogo: vai para o primeiro campo vazio do próximo jogo
+                        const prox = document.querySelectorAll(`.j-${jogoId + 1}`);
+                        for (const p of prox) { if (!p.value) { p.focus(); break; } }
+                    }
                     break;
                 }
             }
         }
+        revalidarTodos();
     }
 
-    async function enviarParaPlanilha() {
-        const btn = document.getElementById('btnFinalizar');
-        const nome = document.getElementById('nome').value;
-        const cotas = document.getElementById('cotas').value;
-        const totalJogos = cotas * 5;
-        let listaJogosFormatados = [];
+    // Marca erro/ok em cada jogo. Retorna true se todos estão completos e sem problemas.
+    function revalidarTodos() {
+        const vistos = new Map();
+        let prontos = 0;
+        const okCota = {};
 
-        for(let i = 1; i <= totalJogos; i++) {
-            let inputs = document.querySelectorAll(`.j-${i}`);
-            let numeros = Array.from(inputs)
-                               .map(inp => parseInt(inp.value))
-                               .filter(n => !isNaN(n));
+        for (let i = 1; i <= totalJogos; i++) {
+            const bloco = $('bloco-' + i), msg = $('msg-' + i);
+            if (!bloco) continue;
+            const valores = Array.from(document.querySelectorAll(`.j-${i}`))
+                                 .map(inp => parseInt(inp.value)).filter(n => !isNaN(n));
+            let erro = "";
+            let ok = false;
 
-            if(numeros.length < 6) {
-                alert(`Preencha todos os números do Jogo #${i}`);
-                return;
+            if (valores.length === 6) {
+                if (new Set(valores).size !== 6) {
+                    erro = "Há números repetidos neste jogo.";
+                } else {
+                    const chave = chaveJogo(valores);
+                    if (jogosServidor.has(chave)) erro = MSG_DUPLICADO;
+                    else if (vistos.has(chave)) erro = MSG_DUPLICADO;
+                    else { vistos.set(chave, i); ok = true; }
+                }
             }
-            if(new Set(numeros).size !== 6) {
-                alert(`Você repetiu números no Jogo #${i}. Verifique!`);
-                return;
-            }
 
-            numeros.sort((a, b) => a - b);
-            listaJogosFormatados.push(numeros.map(n => n < 10 ? '0'+n : n).join("-"));
+            bloco.classList.toggle('erro', !!erro);
+            bloco.classList.toggle('ok', ok);
+            msg.innerText = erro;
+            if (ok) { prontos++; const cN = Math.ceil(i / JOGOS_POR_COTA); okCota[cN] = (okCota[cN] || 0) + 1; }
         }
 
-        btn.disabled = true;
-        btn.innerText = "REGISTRANDO...";
+        for (let c = 1; c <= totalJogos / JOGOS_POR_COTA; c++) {
+            const card = $('cota-' + c);
+            if (!card) continue;
+            const n = okCota[c] || 0;
+            const completa = n === JOGOS_POR_COTA;
+            card.classList.toggle('completa', completa);
+            $('cotaProg-' + c).textContent = completa ? '✓ Completa' : `${n}/${JOGOS_POR_COTA} jogos`;
+        }
 
-        const dadosParaEnviar = {
-            nome: nome,
-            telefone: document.getElementById('tel').value,
-            cotas: cotas,
-            valor: (cotas * PRECO_COTA),
-            jogos: listaJogosFormatados.join(" | ")
+        $('infoPreench').innerText = prontos;
+        return prontos === totalJogos;
+    }
+
+    /* ---------- Dado: a face vai mudando enquanto rola ---------- */
+    let faceDado = 5;
+    function mostrarFaceDado(n) {
+        const faces = { 1: ['C'], 2: ['TL', 'BR'], 3: ['TL', 'C', 'BR'], 4: ['TL', 'TR', 'BL', 'BR'], 5: ['TL', 'TR', 'C', 'BL', 'BR'], 6: ['TL', 'TR', 'ML', 'MR', 'BL', 'BR'] };
+        ['TL', 'TR', 'ML', 'MR', 'C', 'BL', 'BR'].forEach(k => {
+            const pip = $('dado' + k);
+            if (pip) pip.style.display = faces[n].includes(k) ? '' : 'none';
+        });
+        faceDado = n;
+    }
+    function novaFaceDado() {
+        let n;
+        do { n = 1 + Math.floor(Math.random() * 6); } while (n === faceDado);
+        return n;
+    }
+    function girarDado() {
+        clearTimeout(girarDado._t);
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { mostrarFaceDado(novaFaceDado()); return; }
+        let espera = 60, passos = 0;
+        const total = 11;
+        const passo = () => {
+            mostrarFaceDado(novaFaceDado());
+            passos++;
+            if (passos < total) { espera *= 1.12; girarDado._t = setTimeout(passo, espera); }
         };
+        passo();
+    }
+
+    function gerarNumerosAleatorios() {
+        const usadas = new Set(jogosServidor);
+
+        for (let i = 1; i <= totalJogos; i++) {
+            let numeros, chave;
+            do {
+                numeros = [];
+                while (numeros.length < 6) {
+                    const r = Math.floor(Math.random() * 60) + 1;
+                    if (!numeros.includes(r)) numeros.push(r);
+                }
+                numeros.sort((a, b) => a - b);
+                chave = chaveJogo(numeros);
+            } while (usadas.has(chave));
+            usadas.add(chave);
+
+            document.querySelectorAll(`.j-${i}`).forEach((input, index) => {
+                const num = numeros[index];
+                input.value = num < 10 ? '0' + num : num;
+            });
+        }
+        revalidarTodos();
+
+        // efeito: dado rolando e bolinhas surgindo uma a uma
+        const dado = $('dadoIcone');
+        dado.classList.remove('rolando'); void dado.offsetWidth; dado.classList.add('rolando');
+        girarDado();
+        for (let i = 1; i <= totalJogos; i++) {
+            document.querySelectorAll(`.j-${i}`).forEach((inp, k) => {
+                inp.classList.remove('sorteado'); void inp.offsetWidth;
+                inp.style.animationDelay = Math.min((i - 1) * 55 + k * 28, 900) + 'ms';
+                inp.classList.add('sorteado');
+            });
+        }
+        setTimeout(() => {
+            document.querySelectorAll('.num-input.sorteado').forEach(inp => {
+                inp.classList.remove('sorteado'); inp.style.animationDelay = '';
+            });
+        }, 2300);
+    }
+
+    function irParaBloco(bloco) {
+        if (bloco) bloco.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    /* ---------- Estado, formatação e armazenamento local ---------- */
+    const nomeCompleto = () => ($('nome').value.trim() + ' ' + $('sobrenome').value.trim()).trim();
+    let formaEscolhida = null;
+    let enviando = false;                 // trava contra cliques repetidos
+    let tentativa = { sig: "", id: "" };  // mesmo ID para o mesmo envio: reenvio nunca duplica
+    let espelhoDados = null;
+    const pad2 = n => String(n).padStart(2, '0');
+    const dataBR = d => isNaN(d) ? '' : d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    function gerarId() {
+        const alf = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        const buf = new Uint8Array(6);
+        if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(buf);
+        else buf.forEach((_, i) => buf[i] = Math.floor(Math.random() * 256));
+        return "BL-" + Array.from(buf, b => alf[b % alf.length]).join('');
+    }
+
+    async function buscarParticipacao(id) {
+        try {
+            const r = await fetch(SCRIPT_URL + "?action=espelho&id=" + encodeURIComponent(id) + "&t=" + Date.now());
+            const d = await r.json();
+            return d && d.result === "ok" ? d : null;
+        } catch (e) { return null; }
+    }
+
+    /* ---------- Pop-up ---------- */
+    function abrirModal({ icone, msg, ok, cancelar }) {
+        return new Promise(resolve => {
+            $('modalIco').textContent = icone || 'ℹ️';
+            $('modalMsg').textContent = msg;
+            $('modalOk').textContent = ok || 'ENTENDI';
+            $('modalCancel').hidden = !cancelar;
+            $('modalCancel').textContent = cancelar || '';
+            const fechar = v => { $('modal').hidden = true; $('modalOk').onclick = null; $('modalCancel').onclick = null; resolve(v); };
+            $('modalOk').onclick = () => fechar(true);
+            $('modalCancel').onclick = () => fechar(false);
+            $('modal').hidden = false;
+            $('modalOk').focus();
+        });
+    }
+
+    /* ---------- Conferência dos jogos digitados ---------- */
+    function lerJogosDaTela() {
+        const lista = [];
+        for (let i = 1; i <= totalJogos; i++) {
+            const valores = Array.from(document.querySelectorAll(`.j-${i}`)).map(inp => parseInt(inp.value)).filter(n => !isNaN(n));
+            if (valores.length < 6) return { erro: `Preencha todos os números do Jogo #${i}.`, bloco: i };
+            if (new Set(valores).size !== 6) return { erro: `Você repetiu números no Jogo #${i}. Verifique!`, bloco: i };
+            lista.push(chaveJogo(valores));
+        }
+        return { lista };
+    }
+
+    /* ---------- Etapa 3: escolha da forma de pagamento ---------- */
+    async function irParaEscolhaPagamento() {
+        if (enviando) return;
+        const r = lerJogosDaTela();
+        if (r.erro) { aviso(r.erro); irParaBloco($('bloco-' + r.bloco)); return; }
+
+        const btn = $('btnFinalizar'), txt = btn.innerText;
+        btn.disabled = true; btn.innerText = "VERIFICANDO JOGOS...";
+        await carregarJogosServidor();   // pega cadastros recentes de outras pessoas
+        btn.disabled = false; btn.innerText = txt;
+        if (!revalidarTodos()) {
+            aviso(MSG_DUPLICADO);
+            irParaBloco(document.querySelector('.bloco-jogo.erro'));
+            return;
+        }
+
+        const cotas = getCotas();
+        $('escNome').textContent = nomeCompleto();
+        $('escQtd').textContent = `${cotas * JOGOS_POR_COTA} jogos`;
+        $('escValor').textContent = brl(cotas * PRECO_COTA);
+        mostrarEtapa(5);
+    }
+
+    function escolherForma(f) {
+        formaEscolhida = f;
+        document.querySelectorAll('.opcao-pag').forEach(b => {
+            const on = b.dataset.forma === f;
+            b.classList.toggle('sel', on);
+            b.setAttribute('aria-checked', on);
+        });
+        const btn = $('btnConfirmarPag');
+        btn.disabled = false;
+        btn.innerText = f === 'PIX' ? 'GERAR PIX E REGISTRAR JOGOS' : 'CONFIRMAR PAGAMENTO EM DINHEIRO';
+    }
+
+    async function confirmarPagamento() {
+        if (enviando) return;
+        if (!formaEscolhida) { aviso("Escolha a forma de pagamento para continuar."); return; }
+        if (!$('sobrenome').value.trim()) { aviso("Preencha seu sobrenome."); mostrarEtapa(1); $('sobrenome').focus(); return; }
+
+        if (formaEscolhida === 'DINHEIRO') {
+            const ok = await abrirModal({
+                icone: '💵',
+                msg: 'Você selecionou pagamento em dinheiro. Informe ao responsável pelo bolão que realizará o pagamento dessa forma.',
+                ok: 'ENTENDI, ENVIAR MEUS JOGOS',
+                cancelar: 'Voltar'
+            });
+            if (!ok) return;
+        }
+
+        const reg = await registrarParticipacao(formaEscolhida);
+        if (!reg) return;   // só segue se os jogos foram realmente gravados
+
+        confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
+        if (reg.pagamento === 'PIX') {
+            mostrarPagamento(reg);
+            await abrirModal({ icone: '🧾', msg: 'Após realizar o pagamento, envie o comprovante ao responsável pelo bolão para confirmar sua participação.', ok: 'ENTENDI' });
+        } else {
+            mostrarEspelho(reg);
+        }
+    }
+
+    /* ---------- Envio ---------- */
+    async function registrarParticipacao(forma) {
+        if (enviando) return null;
+        const r = lerJogosDaTela();
+        if (r.erro) { aviso(r.erro); mostrarEtapa(2); irParaBloco($('bloco-' + r.bloco)); return null; }
+
+        enviando = true;
+        const btn = $('btnConfirmarPag'), txt = btn.innerText;
+        btn.disabled = true; btn.innerText = "REGISTRANDO...";
+        try {
+            const nome = $('nome').value.trim(), sobrenome = $('sobrenome').value.trim();
+            const cotas = getCotas(), jogosStr = r.lista.join(" | ");
+            const sig = [nome, sobrenome, $('tel').value, cotas, jogosStr].join("#");
+            if (tentativa.sig !== sig) tentativa = { sig, id: gerarId() };
+
+            const dados = { id: tentativa.id, nome, sobrenome, telefone: $('tel').value, cotas, valor: cotas * PRECO_COTA, pagamento: forma, jogos: jogosStr };
+
+            let resp = null;
+            try {
+                const rr = await fetch(SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(dados) });
+                resp = await rr.json();
+            } catch (e) {
+                // Sem resposta: confere se a participação chegou à planilha
+                const achada = await buscarParticipacao(tentativa.id);
+                if (!achada) { aviso("Erro ao enviar. Verifique sua conexão e tente novamente."); return null; }
+                resp = Object.assign({ result: "success" }, achada);
+            }
+
+            if (resp.result === "success") {
+                const reg = {
+                    id: resp.id || tentativa.id, nome, sobrenome, cotas, jogos: r.lista, valor: cotas * PRECO_COTA,
+                    pagamento: resp.pagamento || forma, status: resp.status || "Pendente", data: resp.data || new Date().toISOString()
+                };
+                return reg;
+            }
+            if (resp.result === "duplicate") {
+                mostrarEtapa(2);
+                await carregarJogosServidor();
+                if (resp.jogo) jogosServidor.add(resp.jogo);
+                revalidarTodos();
+                aviso(MSG_DUPLICADO);
+                irParaBloco(document.querySelector('.bloco-jogo.erro'));
+                return null;
+            }
+            aviso(resp.message || "Não foi possível registrar. Tente novamente.");
+            return null;
+        } finally {
+            enviando = false;
+            btn.disabled = false; btn.innerText = txt;
+        }
+    }
+
+    /* ---------- Etapa 3: espelho dos jogos ---------- */
+    function renderEspelho(reg) {
+        let data = new Date(reg.data); if (isNaN(data)) data = new Date();
+        espelhoDados = Object.assign({}, reg, { data });
+        const nomeFull = `${reg.nome} ${reg.sobrenome}`.trim();
+        const pago = /^pago/i.test(reg.status || '');
+
+        $('espNome').textContent = nomeFull;
+        $('espNome').title = nomeFull;
+        $('espId').textContent = reg.id;
+        $('espData').textContent = dataBR(data);
+
+        let html = "";
+        for (let c = 1; c <= reg.cotas; c++) {
+            const linhas = reg.jogos.slice((c - 1) * JOGOS_POR_COTA, c * JOGOS_POR_COTA).map((j, k) => `
+                <div class="esp-jogo">
+                    <b class="lb lb-l">Jogo ${pad2(k + 1)}</b><b class="lb lb-c">J${k + 1}</b>
+                    <span class="esp-nums">${j.split('-').map(n => `<span class="n">${n}</span>`).join('')}</span>
+                </div>`).join('');
+            html += `
+                <div class="esp-cota">
+                    <div class="esp-cota-topo"><span class="esp-cota-nome">COTA ${String(c).padStart(3, '0')}</span><span class="esp-cota-val">${brl(PRECO_COTA)}</span></div>
+                    ${linhas}
+                </div>`;
+        }
+        $('espCotas').innerHTML = html;
+        $('app').dataset.espN = Math.min(reg.cotas, 5);
+        $('espTCotas').textContent = reg.cotas;
+        $('espTJogos').textContent = reg.cotas * JOGOS_POR_COTA;
+        $('espTValor').textContent = brl(reg.valor);
+        $('espForma').textContent = reg.pagamento === 'DINHEIRO' ? 'DINHEIRO' : 'PIX';
+        $('espStatus').textContent = pago ? '✓ PAGO' : '⏳ PENDENTE';
+        $('espStatusBox').className = pago ? 'st-pago' : 'st-pendente';
+        $('btnEspPix').hidden = !(reg.pagamento === 'PIX' && !pago);
 
         try {
-            await fetch(SCRIPT_URL, { 
-                method: "POST", 
-                mode: "no-cors", 
-                body: JSON.stringify(dadosParaEnviar) 
-            });
+            const teste = new File([new Blob(['x'])], 'a.png', { type: 'image/png' });
+            $('btnCompartilhar').hidden = !(navigator.canShare && navigator.canShare({ files: [teste] }));
+        } catch (e) { $('btnCompartilhar').hidden = true; }
+    }
 
-            confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
-            document.getElementById('step2').classList.remove('active');
-            document.getElementById('step3').classList.add('active');
-        } catch (error) {
-            alert("Erro ao enviar. Verifique sua conexão.");
-            btn.disabled = false;
-            btn.innerText = "CONFIRMAR E FINALIZAR";
+    function mostrarEspelho(reg) {
+        renderEspelho(reg);
+        mostrarEtapa(3);
+        ajustarEspelho();
+        atualizarStatusEspelho(reg.id);   // busca o status atual (Pendente/Pago) na planilha
+    }
+
+    async function atualizarStatusEspelho(id) {
+        const atual = await buscarParticipacao(id);
+        if (!atual || !espelhoDados || espelhoDados.id !== id) return;
+        if (atual.status === espelhoDados.status && atual.pagamento === espelhoDados.pagamento) return;
+        const novo = Object.assign({}, espelhoDados, { status: atual.status, pagamento: atual.pagamento });
+        renderEspelho(novo);
+        if ($('app').dataset.step === '3') ajustarEspelho();
+    }
+
+    // Padrão único de bolinhas: o layout se adapta sozinho (CSS); nada a ajustar por densidade
+    function ajustarEspelho() { const d = $('espDica'); if (d) d.hidden = true; }
+
+    function verMeusJogos() { if (espelhoDados) mostrarEspelho(espelhoDados); }
+    function reabrirPix() { if (espelhoDados) mostrarPagamento(espelhoDados); }
+    function voltarInicio() { window.location.href = 'https://maciiellucas.github.io/bolao/'; }
+
+    /* ---------- Imagem do espelho (salvar / compartilhar) ---------- */
+    function caminhoArredondado(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+    }
+
+    function gerarImagemEspelho() {
+        const d = espelhoDados;
+        const W = 1080, M = 44, G = 18;
+        const FONT = "Inter, 'Segoe UI', system-ui, -apple-system, sans-serif";
+        const n = d.cotas;
+        const cols = n === 1 ? 1 : n <= 4 ? 2 : 3;
+        const compact = cols >= 3; // muitas cotas: rótulo curto, mas SEMPRE em bolinhas
+        const cardW = cols === 1 ? 640 : Math.floor((W - 2 * M - G * (cols - 1)) / cols);
+        const pad = 18, titleH = 46, gapB = 8;
+        const labelW = compact ? 44 : 96;
+        const ballD = Math.max(20, Math.min(60, Math.floor((cardW - 2 * pad - labelW - 5 * gapB) / 6)));
+        const rowH = ballD + 14;
+        const cardH = pad + titleH + 3 * rowH + pad - 6;
+        const rows = Math.ceil(n / cols);
+        const gridH = rows * cardH + (rows - 1) * G;
+        const headH = 322, footH = 300;
+        const H = headH + gridH + 36 + footH;
+
+        const cv = document.createElement('canvas');
+        cv.width = W; cv.height = H;
+        const ctx = cv.getContext('2d');
+
+        // fundo
+        let g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, '#14233a'); g.addColorStop(1, '#0b1220');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        g = ctx.createLinearGradient(0, 0, W, 0);
+        g.addColorStop(0, '#209869'); g.addColorStop(1, '#26d08b');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, 12);
+
+        // cabeçalho
+        ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+        ctx.fillStyle = '#ffffff'; ctx.font = `900 60px ${FONT}`;
+        ctx.fillText('ESPELHO DO BOLÃO', W / 2, 98);
+        ctx.fillStyle = '#f3c94f'; ctx.font = `800 36px ${FONT}`;
+        ctx.fillText('MEGA-SENA', W / 2, 150);
+        ctx.fillStyle = '#94a3b8'; ctx.font = `600 28px ${FONT}`;
+        ctx.fillText('Participante', W / 2, 202);
+        ctx.fillStyle = '#ffffff'; ctx.font = `800 44px ${FONT}`;
+        const nomeFull = (d.nome + ' ' + d.sobrenome).trim();
+        let nome = nomeFull;
+        while (ctx.measureText(nome).width > W - 2 * M && nome.length > 4) nome = nome.slice(0, -2);
+        if (nome !== nomeFull) nome = nome.trimEnd() + '…';
+        ctx.fillText(nome, W / 2, 250);
+        ctx.fillStyle = '#f3c94f'; ctx.font = `800 30px ${FONT}`;
+        ctx.fillText('Participação ' + d.id, W / 2, 298);
+
+        // cartões das cotas
+        const gridW = cols * cardW + (cols - 1) * G;
+        const x00 = Math.round((W - gridW) / 2);
+        for (let c = 0; c < n; c++) {
+            const col = c % cols, row = Math.floor(c / cols);
+            const x0 = x00 + col * (cardW + G);
+            const y0 = headH + row * (cardH + G);
+
+            caminhoArredondado(ctx, x0, y0, cardW, cardH, 20);
+            ctx.fillStyle = 'rgba(255,255,255,0.05)'; ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,0.13)'; ctx.lineWidth = 2; ctx.stroke();
+
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#26d08b'; ctx.font = `800 ${cols >= 3 ? 24 : 28}px ${FONT}`;
+            ctx.fillText(`COTA ${String(c + 1).padStart(3, '0')}`, x0 + pad, y0 + pad + 28);
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#94a3b8'; ctx.font = `600 ${cols >= 3 ? 20 : 24}px ${FONT}`;
+            if (cardW >= 280) ctx.fillText(brl(PRECO_COTA), x0 + cardW - pad, y0 + pad + 28);
+
+            for (let k = 0; k < JOGOS_POR_COTA; k++) {
+                const dezenas = d.jogos[c * JOGOS_POR_COTA + k].split('-');
+                const cy = y0 + pad + titleH + k * rowH + (ballD / 2);
+                ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+                ctx.fillStyle = '#94a3b8'; ctx.font = `700 ${compact ? 22 : 26}px ${FONT}`;
+                ctx.fillText(compact ? `J${k + 1}` : `Jogo ${pad2(k + 1)}`, x0 + pad, cy + 1);
+
+                dezenas.forEach((num, i) => {
+                    const cx = x0 + pad + labelW + i * (ballD + gapB) + ballD / 2;
+                    const rg = ctx.createRadialGradient(cx - ballD * 0.2, cy - ballD * 0.25, ballD * 0.05, cx, cy, ballD * 0.6);
+                    rg.addColorStop(0, '#7af0bb'); rg.addColorStop(0.62, '#22a874'); rg.addColorStop(1, '#137a53');
+                    ctx.beginPath(); ctx.arc(cx, cy, ballD / 2, 0, Math.PI * 2);
+                    ctx.fillStyle = rg; ctx.fill();
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = '#04281a'; ctx.font = `800 ${Math.round(ballD * 0.46)}px ${FONT}`;
+                    ctx.fillText(num, cx, cy + 1);
+                });
+                ctx.textBaseline = 'alphabetic';
+            }
+        }
+
+        // totais
+        const fy = headH + gridH + 36;
+        const bw = [250, 250, W - 2 * M - 500 - 2 * G];
+        const itens = [['COTAS', String(d.cotas), '#ffffff'], ['JOGOS', String(d.cotas * JOGOS_POR_COTA), '#ffffff'], ['VALOR TOTAL', brl(d.valor), '#26d08b']];
+        let bx = M;
+        itens.forEach((it, i) => {
+            caminhoArredondado(ctx, bx, fy, bw[i], 112, 18);
+            ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.fill();
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#94a3b8'; ctx.font = `700 22px ${FONT}`;
+            ctx.fillText(it[0], bx + bw[i] / 2, fy + 38);
+            ctx.fillStyle = it[2]; ctx.font = `900 ${i === 2 ? 50 : 44}px ${FONT}`;
+            ctx.fillText(it[1], bx + bw[i] / 2, fy + 90);
+            bx += bw[i] + G;
+        });
+        const py = fy + 112 + G, pw = (W - 2 * M - G) / 2;
+        const pago = /^pago/i.test(d.status || '');
+        [['PAGAMENTO', d.pagamento, '#ffffff', 'rgba(255,255,255,0.06)'],
+         ['STATUS', pago ? 'PAGO' : 'PENDENTE', pago ? '#26d08b' : '#f3c94f', pago ? 'rgba(38,208,139,0.20)' : 'rgba(243,201,79,0.18)']].forEach((it, i) => {
+            const px = M + i * (pw + G);
+            caminhoArredondado(ctx, px, py, pw, 96, 18);
+            ctx.fillStyle = it[3]; ctx.fill();
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#94a3b8'; ctx.font = `700 22px ${FONT}`; ctx.fillText(it[0], px + pw / 2, py + 34);
+            ctx.fillStyle = it[2]; ctx.font = `900 40px ${FONT}`; ctx.fillText(it[1], px + pw / 2, py + 78);
+        });
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#64748b'; ctx.font = `600 22px ${FONT}`;
+        ctx.fillText('Registrado em ' + dataBR(d.data), W / 2, py + 96 + 40);
+        return cv;
+    }
+
+    function nomeArquivoEspelho() {
+        const slug = (espelhoDados.nome + ' ' + espelhoDados.sobrenome).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'participante';
+        return `espelho-bolao-${slug}.png`;
+    }
+
+    function imagemEspelhoBlob() {
+        return new Promise(res => gerarImagemEspelho().toBlob(res, 'image/png'));
+    }
+
+    async function salvarEspelho() {
+        if (!espelhoDados) return;
+        const blob = await imagemEspelhoBlob();
+        if (!blob) { aviso("Não foi possível gerar a imagem."); return; }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = nomeArquivoEspelho();
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        aviso("Espelho salvo como imagem!", 'ok');
+    }
+
+    async function compartilharEspelho() {
+        if (!espelhoDados) return;
+        const blob = await imagemEspelhoBlob();
+        if (!blob) { aviso("Não foi possível gerar a imagem."); return; }
+        const arquivo = new File([blob], nomeArquivoEspelho(), { type: 'image/png' });
+        try {
+            await navigator.share({ files: [arquivo], title: 'Espelho do Bolão – Mega-Sena' });
+        } catch (e) {
+            if (e.name !== 'AbortError') aviso("Não foi possível compartilhar. Use o botão Salvar.");
         }
     }
 
-    function copiarPix() {
-        navigator.clipboard.writeText(CHAVE_PIX);
-        alert("Chave PIX copiada com sucesso!");
+    /* ---------- Etapa 4: Pix ---------- */
+    function crc16(str) {
+        let crc = 0xFFFF;
+        for (let i = 0; i < str.length; i++) {
+            crc ^= str.charCodeAt(i) << 8;
+            for (let b = 0; b < 8; b++) {
+                crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1);
+                crc &= 0xFFFF;
+            }
+        }
+        return crc.toString(16).toUpperCase().padStart(4, '0');
     }
+
+    function tlv(id, valor) {
+        return id + String(valor.length).padStart(2, '0') + valor;
+    }
+
+    function gerarPayloadPix(valor) {
+        const conta = tlv('00', 'br.gov.bcb.pix') + tlv('01', CHAVE_PIX);
+        const payload =
+            tlv('00', '01') +
+            tlv('26', conta) +
+            tlv('52', '0000') +
+            tlv('53', '986') +
+            tlv('54', valor.toFixed(2)) +
+            tlv('58', 'BR') +
+            tlv('59', PIX_NOME.slice(0, 25)) +
+            tlv('60', PIX_CIDADE.slice(0, 15)) +
+            tlv('62', tlv('05', 'BOLAO')) +
+            '6304';
+        return payload + crc16(payload);
+    }
+
+    function mostrarPagamento(reg) {
+        const cotas = reg.cotas, valor = reg.valor;
+        espelhoDados = Object.assign({}, reg, { data: new Date(reg.data) });
+        codigoPix = gerarPayloadPix(valor);
+
+        const nomeFull = `${reg.nome} ${reg.sobrenome}`.trim();
+        $('pagNome').innerText = nomeFull;
+        $('pagNome').title = nomeFull;
+        $('pagQtd').innerText = `${cotas} ${cotas === 1 ? 'cota' : 'cotas'} (${cotas * JOGOS_POR_COTA} jogos)`;
+        $('pagValor').innerText = brl(valor);
+        $('pixCode').value = codigoPix;
+        $('btnCopiar').innerText = "COPIAR CÓDIGO PIX";
+
+        // O QR é gerado em alta resolução e o CSS ajusta o tamanho à tela
+        const qr = $('qrcode');
+        qr.innerHTML = "";
+        new QRCode(qr, { text: codigoPix, width: 360, height: 360, colorDark: "#000000", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M });
+
+        mostrarEtapa(4);
+    }
+
+    async function copiarPix() {
+        try {
+            await navigator.clipboard.writeText(codigoPix);
+        } catch (e) {
+            const campo = $('pixCode');
+            campo.focus();
+            campo.select();
+            campo.setSelectionRange(0, 99999);
+            document.execCommand('copy');
+            campo.blur();
+        }
+        const btn = $('btnCopiar');
+        btn.innerText = "✓ CÓDIGO COPIADO";
+        aviso(MSG_COPIADO, 'ok');
+        clearTimeout(copiarPix._t);
+        copiarPix._t = setTimeout(() => { btn.innerText = "COPIAR CÓDIGO PIX"; }, 3500);
+    }
+
+    atualizarValorTotal();
 </script>
 
 </body>
