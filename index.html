@@ -630,6 +630,12 @@
         @media (prefers-reduced-motion: reduce) {
             * { animation: none !important; transition: none !important; }
         }
+        .aviso-apostas { margin: 14px 0; padding: 18px 16px; border-radius: 16px; text-align: center; border: 1px solid rgba(248,113,113,.6); background: rgba(239,68,68,.10); color: #f8fafc; }
+        .aviso-apostas p { margin: 8px 0 0; color: #cbd5e1; font-size: 14px; }
+        .aviso-apostas .btn { display: block; box-sizing: border-box; width: 100%; margin: 16px 0 0; text-align: center; text-decoration: none; }
+        #bloqueio { display: none; }
+        #app:not([data-apostas="ABERTO"]):is([data-step="1"], [data-step="2"], [data-step="5"]) > :is(.step, #etapas) { display: none !important; }
+        #app:not([data-apostas="ABERTO"]):is([data-step="1"], [data-step="2"], [data-step="5"]) > #bloqueio { display: block; }
     </style>
 </head>
 <body>
@@ -646,6 +652,8 @@
     <p class="regra">Regra: 1 cota = 3 jogos de 6 números = R$ 18,00</p>
 
     <div class="etapas" id="etapas"><span class="on">Dados</span><span>Jogos</span><span>Pagamento</span><span>Espelho</span></div>
+
+    <div id="bloqueio" class="aviso-apostas" role="status">Verificando o recebimento de apostas…</div>
 
     <!-- ETAPA 1 -->
     <div id="step1" class="step active">
@@ -831,7 +839,7 @@
 </div>
 
 <script>
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzilkVriSoMAl0S1ynGwdknMgK61bnEp_EtlHgJBzvY0FxeVcGX0NlkY-SxCZv1-IbF6g/exec";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxhaeCXHuhAWZInfiSbodU6Ch4ItvIyXpQw4kAZtq4O8Wr97bPYMhQMCCXoyJLkOCaHYQ/exec";
 
     // Regras do bolão
     const JOGOS_POR_COTA = 3;
@@ -914,6 +922,7 @@
 
     /* ---------- Etapa 2: montar jogos ---------- */
     async function proximoPasso() {
+        if (!await apostasAbertas()) return;
         const nome = $('nome').value.trim();
         const tel = $('tel').value;
 
@@ -1089,6 +1098,7 @@
     }
 
     function gerarNumerosAleatorios() {
+        if (statusApostas !== 'ABERTO') return;
         const usadas = new Set(jogosServidor);
 
         for (let i = 1; i <= totalJogos; i++) {
@@ -1188,7 +1198,7 @@
 
     /* ---------- Etapa 3: escolha da forma de pagamento ---------- */
     async function irParaEscolhaPagamento() {
-        if (enviando) return;
+        if (enviando || !await apostasAbertas()) return;
         const r = lerJogosDaTela();
         if (r.erro) { aviso(r.erro); irParaBloco($('bloco-' + r.bloco)); return; }
 
@@ -1283,6 +1293,7 @@
                 };
                 return reg;
             }
+            if (resp.result === "closed") { consultaN++; aplicarStatus('ENCERRADO'); return null; }
             if (resp.result === "duplicate") {
                 mostrarEtapa(2);
                 await carregarJogosServidor();
@@ -1599,6 +1610,37 @@
         clearTimeout(copiarPix._t);
         copiarPix._t = setTimeout(() => { btn.innerText = "COPIAR CÓDIGO PIX"; }, 3500);
     }
+
+
+    async function consultarStatus(url) {
+        const ctrl = new AbortController(), limite = setTimeout(() => ctrl.abort(), 15000);
+        try {
+            const j = await (await fetch(url + '?action=status&t=' + Date.now(), { cache: 'no-store', signal: ctrl.signal })).json();
+            return j.status === 'ABERTO' || j.status === 'ENCERRADO' ? j.status : '';
+        } catch (e) { return ''; }
+        finally { clearTimeout(limite); }
+    }
+
+    const MSG_ENCERRADO = '<strong>🚫 O recebimento de apostas está encerrado!</strong><p>No momento, não estamos aceitando novos jogos. Agradecemos a participação de todos!</p><a class="btn" href="https://maciiellucas.github.io/conferirbolao">CONFERIR RESULTADO</a>';
+    const MSG_FALHA = '<strong>Não foi possível verificar se as apostas estão abertas.</strong><p>Confira sua conexão. Tentaremos novamente.</p>';
+
+    let statusApostas = '', consultaN = 0;
+    function aplicarStatus(s) {
+        statusApostas = s;
+        $('app').dataset.apostas = s;
+        ['step1', 'step2', 'step5'].forEach(i => $(i).inert = s !== 'ABERTO');
+        if (s !== 'ABERTO') $('bloqueio').innerHTML = s ? MSG_ENCERRADO : MSG_FALHA;
+    }
+    async function apostasAbertas() {
+        const n = ++consultaN, s = await consultarStatus(SCRIPT_URL);
+        if (n === consultaN) aplicarStatus(s);
+        return statusApostas === 'ABERTO';
+    }
+    ['step1', 'step2', 'step5'].forEach(i => $(i).inert = true);
+    apostasAbertas();
+    setInterval(() => { if (!document.hidden) apostasAbertas(); }, 30000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) apostasAbertas(); });
+    window.addEventListener('pageshow', e => { if (e.persisted) { aplicarStatus(''); apostasAbertas(); } });
 
     atualizarValorTotal();
 </script>
